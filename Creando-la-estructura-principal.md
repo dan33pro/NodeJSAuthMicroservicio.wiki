@@ -325,4 +325,89 @@ Dentro del payload tenemos información que puede ser relevante para la autoriza
 * La expiración
 * Id's
 * Nombres
-* etc . Es importante saber que los JWT acabarán firmando mucha parte de la comunicación, por lo que no es recomendable que mucha información viaje, ésto puede acabar alentando tu aplicación.
+* etc . Es importante saber que los JWT acabarán firmando mucha parte de la comunicación, por lo que no es recomendable que mucha información viaje, esto puede acabar alentando tu aplicación.
+
+# Autenticación: registro
+
+1. En nuestra ruta `api/components` vamos a crear una nueva entidad `auth`, para esto creamos un archivo `inde.js` y otro `controller.js` dentro de una carpeta `api/components/auth` con lo siguiente:
+
+En el `index.js` agregamos:
+```js
+const ctrl = require('./controller');
+const store = require('../../../store/dummy');
+
+module.exports = ctrl(store);
+```
+
+Ahora en el `controller.js` agregamos:
+```js
+const TABLA = "auth";
+
+module.exports = function (injectedStore) {
+    let store = injectedStore;
+    if (!store) {
+        store = require('../../../store/dummy');
+    }
+
+    function upsert(data) {
+        const authData = {
+            id: data.id,
+        };
+
+        if (data.username) {
+            authData.username = data.username;
+        }
+        if (data.password) {
+            authData.password = data.password;
+        }
+
+        return store.upsert(TABLA, authData);
+    }
+
+    return {
+        upsert,
+    };
+};
+```
+
+2. Vamos ahora a hacer unos cambios en nuestro `controller.js` de la ruta `api/components/user`, en la función `upsert`, donde vamos a usar el metodo `upsert` pero de nuestro `auth` de la siguiente forma:
+```js
+async function upsert(body) {
+        const user = {
+            id: body.id,
+            name: body.name,
+            username: body.username,
+        };
+        if (!user.name) {
+            return Promise.reject('No se indico la información necesaria');
+        }
+        if(!user.id) {
+            user.id = nanoid();
+        }
+
+        if (body.password && body.username) {
+            await auth.upsert({
+                id: user.id,
+                username: user.username,
+                password: body.password,
+            });
+        }
+        return store.upsert(TABLA, user);
+    }
+```
+
+> no olvides agregar `const auth = require('../auth');`
+
+Esto con el fin de proteger la información de nuestros usuarios.
+
+3. Por ultimo en nuestro `store/dummy.js` ajustamos nuestro metodo `upsert`, de la siguiente forma:
+```js
+const upsert = async (tabla, data) => {
+    if(!db[tabla]) {
+        db[tabla] = [];
+    }
+    
+    db[tabla].push(data);
+    return data;
+};
+```
