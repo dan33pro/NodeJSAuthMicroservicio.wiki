@@ -167,6 +167,7 @@ module.exports = ctrl(store);
 
 2. En nuestro `controller.js` vamos a reemplazar nuestra estructura anterior para poder recibir el store de forma inyectada, quedaría así:
 ```js
+const nanoid = require('nanoid');
 const TABLA = 'user';
 
 module.exports = function (injectedStore) {
@@ -184,9 +185,13 @@ module.exports = function (injectedStore) {
 
     function upsert(data) {
         [id, name] = data;
-        if (!id || !name) {
-            return Promise.reject('No se indico el id o el nombre');
+        if (!name) {
+            return Promise.reject('No se indico la información necesaria');
         }
+        if(!id) {
+            id = nanoid();
+        }
+
         const user = {
             id,
             name
@@ -211,12 +216,19 @@ module.exports = function (injectedStore) {
 ```
 3. Y actualizamos las rutas del CRUD en nuestro `router` del archivo `network.js` con:
 ```js
+const express = require('express');
+
 const response = require('../../../network/response')
 const controller = require('./index');
 
 const router = express.Router();
+router.get('/', list);
+router.get('/:id', get);
+router.post('/', upsert);
+router.put('/', upsert);
+router.delete('/:id', remove);
 
-router.get('/', async (req, res) => {
+const list = async (req, res) => {
     try {
         const lista = await controller.list();
         response.success(req, res, lista, 200);
@@ -224,9 +236,9 @@ router.get('/', async (req, res) => {
         response.error(req, res, error.message, 500);
     }
     
-});
+};
 
-router.get('/:id', (req, res) => {
+const get = (req, res) => {
     controller.get(req.params.id)
         .then((user) => {
             response.success(req, res, user, 200);
@@ -234,9 +246,9 @@ router.get('/:id', (req, res) => {
         .catch((err) => {
             response.error(req, res, err.message, 500);
         });
-});
+};
 
-router.post('/', (req, res) => {
+const upsert = (req, res) => {
     controller.upsert(req.body)
         .then((user) => {
             response.success(req, res, user, 201);
@@ -244,9 +256,9 @@ router.post('/', (req, res) => {
         .catch((err) => {
             response.error(req, res, err.message, 500);
         });
-});
+};
 
-router.delete('/:id', (req, res) => {
+const remove = (req, res) => {
     controller.remove(req.params.id)
         .then(() => {
             response.success(req, res, "Registro eliminado", 202);
@@ -254,7 +266,27 @@ router.delete('/:id', (req, res) => {
         .catch((err) => {
             response.error(req, res, err.message, 500);
         });
-});
+};
 
 module.exports = router;
+```
+
+4. Y para poder trabajar con `JSON` en nuestro `index.js` de la raíz, quedaría:
+```js
+const express = require('express');
+const bodyParser = require('body-parser');
+
+const config = require('../config.js');
+const user = require('./components/user/network');
+
+const app = express();
+
+app.use(bodyParser.json());
+
+// ROUTER
+app.use('/api/user', user);
+
+app.listen(config.api.port, () => {
+    console.log('Api escuchando en el puerto ', config.api.port);
+});
 ```
