@@ -115,6 +115,7 @@ async function login(username, password) {
     }
 }
 ```
+Al final haremos los cambios en el `store`.
 
 > No olvides cambiar el `return` y agregar también `const auth = require('../../../auth/index');`
 
@@ -130,6 +131,8 @@ module.exports = {
     sign,
 };
 ```
+
+> No olvides agregar la dependencia `npm i jsonwebtoken`.
 
 3. Ahora al igual que con `user` vamos a crear un archivo `network.js` dentro de `api/components/auth/` que hará de router para exponer nuestros servicios, este tendrá dentro:
 ```js
@@ -161,4 +164,63 @@ const auth = require('./components/auth/network');
 ...
 app.use('/api/auth', auth);
 ...
+```
+
+5. Por último, en nuestro `store/dummy.js` vamos a agregar una función `query`, con:
+```js
+const query = async (tabla, q) => {
+    let coleccion = await list(tabla);
+    let keys = Object.keys(q);
+    let key = keys[0];
+    return coleccion.filter( item => item[key] == q[key])[0] || null;
+};
+```
+
+Ajustamos el método `list` con:
+```js
+const list = async (tabla) => {
+    return db[tabla] || [];
+};
+```
+Y agregamos `query` al `module.exports`.
+
+# Autenticación: cifrar contraseñas para evitar problemas de seguridad
+
+Para no guardar las contraseñas en crudo vamos a cifrarlas, para esto seguiremos los siguientes pasos:
+
+1. Correr `npm i bcrypt` que será la dependencia que usaremos para cifrar esta información.
+2. En nuestro `api/components/auth/controller.js` vamos a modificar nuestro `upsert`, ahora en lugar de pasar la `password` en crudo, vamos a usar `hash`, quedaría de la siguiente forma:
+```js
+async function upsert(data) {
+    const authData = {
+        id: data.id,
+    };
+
+    if (data.username) {
+        authData.username = data.username;
+    }
+    if (data.password) {
+        authData.password = await bcrypt.hash(data.password, 5);
+    }
+
+    return store.upsert(TABLA, authData);
+}
+```
+
+Correremos el algoritmo entre `5` y `10` veces, no olvides agregar `const bcrypt = require('bcrypt');`.
+
+3. Por supuesto, ahora también debemos modificar `login en este archivo, para poder validar la contraseña que ahora es un `hash`, para esto lo reemplazamos por:
+```js
+async function login(username, password) {
+    const data = await store.query(TABLA, { username: username});
+    return bcrypt.compare(password, data.password)
+    .then(sonIguales => {
+        if (sonIguales) {
+            // Generar Token
+            return auth.sign(data);
+        } else {
+            throw new Error('Información invalida');
+        }
+    });
+}
 ```
