@@ -1,0 +1,164 @@
+# JWT: Gestión de acceso
+
+## Anatomía de un JWT
+JWT es un estándar de la industria que nos permite manejar demandas de información entre dos clientes. . Un JSON Web Token es un estándar que nos permite generar demandas entre 2 clientes de manera segura. Un JWT está encriptado, pero tiene 3 partes principales divididas por"." (punto)
+
+1. Header: Contiene los archivos de configuración (el tipo y el algoritmo de encriptación)
+2. Payload: Guarda la información de nuestros usuarios
+3. Signature: es la firma que contiene el header codificado más el payload codificado, para poder dar acceso a un contenido, este deberá de ser firmado con un secret, que es la clave secreta con la que se firman los tokens, misma que solo la deberá de conocer el backend.
+
+Dentro del payload tenemos información que puede ser relevante para la autorización tal como:
+
+* La expiración
+* Id's
+* Nombres
+* etc . Es importante saber que los JWT acabarán firmando mucha parte de la comunicación, por lo que no es recomendable que mucha información viaje, esto puede acabar alentando tu aplicación.
+
+# Autenticación: registro
+
+1. En nuestra ruta `api/components` vamos a crear una nueva entidad `auth`, para esto creamos un archivo `inde.js` y otro `controller.js` dentro de una carpeta `api/components/auth` con lo siguiente:
+
+En el `index.js` agregamos:
+```js
+const ctrl = require('./controller');
+const store = require('../../../store/dummy');
+
+module.exports = ctrl(store);
+```
+
+Ahora en el `controller.js` agregamos:
+```js
+const TABLA = "auth";
+
+module.exports = function (injectedStore) {
+    let store = injectedStore;
+    if (!store) {
+        store = require('../../../store/dummy');
+    }
+
+    function upsert(data) {
+        const authData = {
+            id: data.id,
+        };
+
+        if (data.username) {
+            authData.username = data.username;
+        }
+        if (data.password) {
+            authData.password = data.password;
+        }
+
+        return store.upsert(TABLA, authData);
+    }
+
+    return {
+        upsert,
+    };
+};
+```
+
+2. Vamos ahora a hacer unos cambios en nuestro `controller.js` de la ruta `api/components/user`, en la función `upsert`, donde vamos a usar el método `upsert` pero de nuestro `auth` de la siguiente forma:
+```js
+async function upsert(body) {
+        const user = {
+            id: body.id,
+            name: body.name,
+            username: body.username,
+        };
+        if (!user.name) {
+            return Promise.reject('No se indico la información necesaria');
+        }
+        if(!user.id) {
+            user.id = nanoid();
+        }
+
+        if (body.password && body.username) {
+            await auth.upsert({
+                id: user.id,
+                username: user.username,
+                password: body.password,
+            });
+        }
+        return store.upsert(TABLA, user);
+    }
+```
+
+> no olvides agregar `const auth = require('../auth');`
+
+Esto con el fin de proteger la información de nuestros usuarios.
+
+3. Por último, en nuestro `store/dummy.js` ajustamos nuestro método `upsert`, de la siguiente forma:
+```js
+const upsert = async (tabla, data) => {
+    if(!db[tabla]) {
+        db[tabla] = [];
+    }
+    
+    db[tabla].push(data);
+    return data;
+};
+```
+
+# Autenticación login
+
+Para nuestro login debemos entregar como respuesta satisfactoria un token de acceso, para esto tenemos que: 
+
+1. En nuestro `/api/components/auth/controller.js` vamos a agregar otra función que acompañe a nuestro `upsert`, la llamaremos `login`, que tendrá la siguiente forma:
+```js
+async function login(username, password) {
+    const data = await store.query(TABLA, { username: username});
+    if (data.password === password) {
+        // Generar Token
+        return auth.sign(data);
+    } else {
+        throw new Error('Información invalida');
+    }
+}
+```
+
+> No olvides cambiar el `return` y agregar también `const auth = require('../../../auth/index');`
+
+2. Si agregaste la constante `auth` notaras que el path apunta a una dirección inexistente, para esto vamos a crear en la raíz del proyecto una carpeta `auth` con un `index.js` dentro, en este archivo definiremos una función `sign` que se encargara de devolver el `token`:
+```js
+const jwt = require('jsonwebtoken');
+
+function sign(data) {
+    return jwt.sign(data, 'secreto');
+}
+
+module.exports = {
+    sign,
+};
+```
+
+3. Ahora al igual que con `user` vamos a crear un archivo `network.js` dentro de `api/components/auth/` que hará de router para exponer nuestros servicios, este tendrá dentro:
+```js
+const express = require('express');
+
+const response = require('../../../network/response')
+const controller = require('./index');
+
+const router = express.Router();
+router.post('/login', login)
+
+function login(req, res) {
+    controller.login(req.body.username, req.body.password)
+        .then((token) => {
+            response.success(req, res, token, 200);
+        })
+        .catch(e => {
+            response.error(req, res, 'Información ivalida', 400);
+        });
+}
+
+module.exports = router;
+```
+
+4.  Luego tenemos que usar el `router` en nuestra app, para esto agregamos en nuestro `api/index.js` las siguientes líneas:
+```js
+...
+const auth = require('./components/auth/network');
+...
+app.use('/api/auth', auth);
+...
+```
