@@ -72,3 +72,74 @@ exports.error = (req, res, message, status) => {
     });
 };
 ```
+
+# Aislar el código de la base de datos
+
+1. Vamos a crear una carpeta `store` en la raíz del proyecto, para la parte de nuestro almacenamiento, por ahora será falsa, en lo que avanzamos con el proyecto, dentro de esta creamos un `dummy.js` con:
+
+```js
+const db = {
+    'user': [
+        {id: 1, name: 'Carlos'},
+    ],
+};
+
+const list = (tabla) => {
+    return db[tabla];
+};
+
+const get = (tabla, id) => {
+    let coleccion = list(tabla);
+    return coleccion.filter( item => item.id == id)[0] || null;
+};
+
+const upsert = (tabla, data) => {
+    let coleccion = list(tabla);
+    db[coleccion].push(data);
+};
+
+const remove = (tabla, id) => {
+    return true;
+};
+
+module.exports = {
+    list,
+    get,
+    upsert,
+    remove,
+};
+```
+
+2. En nuestro `network.js` de `api/components/user` vamos a agregar:
+
+```js
+...
+const controller = require('./controller');
+...
+```
+
+Y modificamos nuestro `router.get` por:
+
+```js
+router.get('/', (req, res) => {
+    const lista = controller.list();
+    response.success(req, res, lista, 200);
+});
+```
+
+> Ya que acá solo deberá manejarse la parte de network
+
+3. Creamos en esta misma ruta un archivo `controller.js` con:
+
+```js
+const store = require('../../../store/dummy');
+const TABLA = 'user';
+
+function list() {
+    return store.list(TABLA);
+}
+
+module.exports = {
+    list,
+};
+```
