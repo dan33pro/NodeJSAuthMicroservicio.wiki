@@ -224,3 +224,89 @@ async function login(username, password) {
     });
 }
 ```
+
+# Autenticación: gestión de permisos
+
+Vamos a agregar un `middleware` para evitar que usuarios no autorizados lleguen a la capa de negocio, para esto haremos lo siguiente:
+
+1. En nuestra ruta `api/components/user/` vamos a crear un archivo `secure.js` con:
+```js
+const auth = require('../../../auth');
+
+module.exports = function checkAuth(action) {
+
+    function middlewware(req, res, next) {
+        switch(action) {
+            case 'update':
+                let owner = req.body.id;
+                auth.check.own(req, owner);
+                break;
+            default:
+                next();
+        }
+    }
+
+    return middlewware;
+};
+```
+
+2. Ahora en nuestro `auth/index.js` en la raíz del proyecto vamos a agregar el objeto `check`, además vamos a agregar nuestro `secret` a las variables de entorno, agregar unos métodos para decodificar la cabecera, recuperar el token y ver su valides, así:
+```js
+const jwt = require('jsonwebtoken');
+const config = require('../config');
+const secret = config.jwt.secret;
+
+function sign(data) {
+    return jwt.sign(data, secret);
+}
+
+function getToken(auth) {
+    if (!auth) {
+        throw new Error('No viene Token');
+    }
+    if (auth.indexOf('Bearer ') === -1) {
+        throw new Error('Formato invalido');
+    }
+
+    let token = auth.replace('Bearer ', '');
+    return token;
+}
+
+function verify(token) {
+    return jwt.verify(token, secret);
+}
+
+function decodeHeader(req) {
+    const authorization = req.header.authorization || '';
+    const token = getToken(authorization);
+    const decoded = verify(token);
+
+    req.user = decoded;
+
+    return decoded;
+}
+
+const check = {
+    own: function(req, owner) {
+        const decoded = decodeHeader(req);
+        console.log(decoded);
+    },
+};
+
+module.exports = {
+    sign,
+    check,
+};
+```
+
+3. En nuestro `config.js` en la raíz agregamos:
+```js
+module.exports = {
+    api: {
+        port: process.env.API_PORT || 3000,
+    },
+    jwt: {
+        secret: process.env.JWT_SECRET || 'notasecret!',
+    },
+};
+```
