@@ -293,3 +293,20 @@ app.listen(config.api.port, () => {
 ```
 
 > No olvides correr `npm i body-parser nanoid@2.0.0`. 
+
+# Documentación de nuestra API
+
+Para documentar nuestra `API` usaremos `swagger`, [swagger editor](https://editor.swagger.io/) que nos permitira exportar como `JSON` para guardar un archivo `swagger.json` dentro del directorio `api`, y en nuestro `api/index.js` vamos a agregar:
+
+```js
+...
+const swaggerUi = require('swagger-ui-express');
+...
+const swaggerDoc = require('./swagger.json');
+
+app.use('/api/user', user);
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDoc));
+...
+``` 
+
+Para que nuestra documentación pueda verse desde `/api-docs`, no olvides agregar la de pendencia `npm i swagger-ui-express`.
