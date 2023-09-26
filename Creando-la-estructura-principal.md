@@ -290,3 +290,5 @@ app.listen(config.api.port, () => {
     console.log('Api escuchando en el puerto ', config.api.port);
 });
 ```
+
+> No olvides correr `npm i body-parser nanoid`. 
