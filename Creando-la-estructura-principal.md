@@ -184,7 +184,8 @@ module.exports = function (injectedStore) {
     }
 
     function upsert(data) {
-        [id, name] = data;
+        let name = data.name;
+        let id = data.id;
         if (!name) {
             return Promise.reject('No se indico la información necesaria');
         }
