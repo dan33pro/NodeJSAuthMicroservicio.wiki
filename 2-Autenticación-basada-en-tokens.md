@@ -209,7 +209,7 @@ async function upsert(data) {
 
 Correremos el algoritmo entre `5` y `10` veces, no olvides agregar `const bcrypt = require('bcrypt');`.
 
-3. Por supuesto, ahora también debemos modificar `login en este archivo, para poder validar la contraseña que ahora es un `hash`, para esto lo reemplazamos por:
+3. Por supuesto, ahora también debemos modificar `login` en este archivo, para poder validar la contraseña que ahora es un `hash`, para esto lo reemplazamos por:
 ```js
 async function login(username, password) {
     const data = await store.query(TABLA, { username: username});
