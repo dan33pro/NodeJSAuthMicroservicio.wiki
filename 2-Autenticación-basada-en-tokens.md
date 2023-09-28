@@ -240,6 +240,7 @@ module.exports = function checkAuth(action) {
             case 'update':
                 let owner = req.body.id;
                 auth.check.own(req, owner);
+                next();
                 break;
             default:
                 next();
@@ -277,7 +278,7 @@ function verify(token) {
 }
 
 function decodeHeader(req) {
-    const authorization = req.header.authorization || '';
+    const authorization = req.headers.authorization || '';
     const token = getToken(authorization);
     const decoded = verify(token);
 
@@ -310,3 +311,70 @@ module.exports = {
     },
 };
 ```
+
+# Comprobar verificación con token
+
+Ya estamos devolviendo el token cuando el usuario inicia sesión, podemos continuar con el caso para editar usuario, para esto vamos a:
+
+1. En nuestro `auth/index.js` para nuestro objeto `check` vamos a agregar la línea de validación de `id`:
+```js
+const check = {
+    own: function(req, owner) {
+        const decoded = decodeHeader(req);
+        // Comprobar si es o no propio
+        if (decoded.id !== owner) {
+            throw new Error('No puedes hacer esto');
+        }
+    },
+};
+```
+
+2. Y tenemos que agregar el `middleware` en nuestro `router.put` del archivo `api/components/user/network.js`:
+```js
+router.put('/', secure('update'), upsert);
+```
+> No olvidar agregar el `const secure = require('./secure');`
+
+# Gestión avanzada de errores: Throw
+
+Para la gestión de nuestros errores tenemos que hacer dos cambios importantes, el primero es dejar de enviar la traza completa del error lo cual sería un problema de seguridad, y también vamos a hacer ajustes para nuestro status code.
+
+1.  Vamos a crear un middleware que maneje los errores, para esto creamos un archivo `errors.js` en `/network/` con:
+```js
+const response = require('./response');
+
+function errors(err, requ, res, next) {
+    console.error('[error]', err);
+
+    const message = err.message || 'Error interno';
+    const status = err.statusCode || 500;
+
+    response.error(req, res, message, status);
+}
+
+module.exports = errors;
+```
+
+2. Ahora tenemos que definirlo como el ultimo `middleware`, para esto en nuestro `api/index.js` lo agregaremos antes del `app.listen`.
+```js
+app.use(errors);
+```
+> No olvidar agregar `const errors = require('../network/errors.js');`
+
+3. Para nuestro `statusCode` vamos a crear un modelo base para la creación de nuestros errores, para esto creamos un archivo `error.js` en una nueva carpeta en la raíz `utils`, donde iran las utilidades del proyecto, con:
+```js
+function err(message, code) {
+    let e = new Error(message);
+
+    if(code) {
+        e.statusCode = code;
+    }
+
+    return e;
+}
+
+module.exports = err;
+```
+
+4. Todas las líneas en donde lancemos un error con `throw new Error()` la definición nativa de errores, vamos a reemplazarlas por, `throw error('Información invalida', 418);`
+> No olvidar agregar `const error = require('rutaVariable/utils/error');`
