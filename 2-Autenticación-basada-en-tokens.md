@@ -378,3 +378,26 @@ module.exports = err;
 
 4. Todas las líneas en donde lancemos un error con `throw new Error()` la definición nativa de errores, vamos a reemplazarlas por, `throw error('Información invalida', 418);`
 > No olvidar agregar `const error = require('rutaVariable/utils/error');`
+
+5. También puedes reemplazar los `.catch` por ejemplo: en lugar de:
+```js
+function get(req, res) {
+    controller.get(req.params.id)
+        .then((user) => {
+            response.success(req, res, user, 200);
+        })
+        .catch((err) => {
+            response.error(req, res, err.message, 500);
+        });
+};
+```
+podríamos poner:
+```js
+function get(req, res, next) {
+    controller.get(req.params.id)
+        .then((user) => {
+            response.success(req, res, user, 200);
+        })
+        .catch(next);
+};
+```
