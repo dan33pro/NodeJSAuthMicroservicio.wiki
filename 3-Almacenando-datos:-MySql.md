@@ -1,2 +1,4 @@
-# Base de datos real: MySQL
+# Base de datos real: PostgreSQL
+
+
 
