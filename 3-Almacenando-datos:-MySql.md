@@ -133,3 +133,5 @@ docker run -d \
 ![image](https://github.com/dan33pro/NodeJSAuthMicroservicio/assets/52634579/d83c80e1-a33a-48d1-a4c1-f9f5f6e3ab92)
 
 > Funete [MySQL en Docker](https://essentecla.com/tutorial-mysql-docker/#:~:text=El%20c%C3%B3digo%20anterior%20debe%20guardarse%20como%20un%20archivo,linea%20de%20ejemplo%3A%20docker-compose%20-f%20mysql-stack.yml%20up%20-d)
+
+Más información al respecto en [Como crear un contenedor con Docker-Mysql y persistir la información](https://platzi.com/tutoriales/1432-docker-2018/3268-como-crear-un-contenedor-con-docker-mysql-y-persistir-la-informacion/)
