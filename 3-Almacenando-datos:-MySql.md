@@ -189,7 +189,7 @@ sudo docker container start /container-MSAuthDB-mysql
 ## Conexión desde DBeaver
 
 1. Creas una nueva conexión, agregas la en server host la ip de la máquina, el nombre de la base de datos, el usuario y su password.
-2. En Driver properties en la sección de Propiedad del usuario, agregamos dos propiedades `setTimeout` defaul 20000 y `allowPublicKeyRetrieval` en true.
+2. En Driver properties en la sección de Propiedad del usuario, agregamos dos propiedades `connectTimeout` defaul 20000 y `allowPublicKeyRetrieval` en true.
 > Fuente [stackoverfloow](https://stackoverflow.com/questions/61749304/connection-between-dbeaver-mysql)
 3. Prueba la conexión, en algunos casos puedes también usar un túnel ssh para acceder al puerto, dependerá de tus necesidades.
 4. Ejecuta el Script que crea las tablas, las relaciones, y carga la información por default.
