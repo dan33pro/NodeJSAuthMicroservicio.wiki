@@ -1,4 +1,4 @@
-# Base de datos real: MySql
+# Base de datos real: MySql - docker-compose
 
 ## Requisitos previos
 
@@ -135,3 +135,61 @@ docker run -d \
 > Funete [MySQL en Docker](https://essentecla.com/tutorial-mysql-docker/#:~:text=El%20c%C3%B3digo%20anterior%20debe%20guardarse%20como%20un%20archivo,linea%20de%20ejemplo%3A%20docker-compose%20-f%20mysql-stack.yml%20up%20-d)
 
 Más información al respecto en [Como crear un contenedor con Docker-Mysql y persistir la información](https://platzi.com/tutoriales/1432-docker-2018/3268-como-crear-un-contenedor-con-docker-mysql-y-persistir-la-informacion/)
+
+# Base de datos real: MySql - Docker y Azure
+
+1. Generar una máquina virtual Linux con las especificaciones que desees, (En este caso lo haremos sobre la capa gratuita del servicio - B1s).
+2. Instalar Docker en la máquina virtual, tienes que conectarte por `ssh` ejemplo `sudo ssh -i ~/.ssh/your_key.pem nameUser@ipServer` esto si generaste el par clave de llaves para conectarte al servidor.
+ 
+## Instalar usando el repositorio Apt
+
+Antes de instalar Docker Engine por primera vez en un nuevo equipo host, necesita configurar el repositorio Docker. Después, puede instalar y actualizar Docker desde el repositorio.
+
+1. Configure el repositorio Apt de Docker.
+```bash
+sudo apt-get update
+sudo apt-get install ca-certificates curl gnupg
+sudo install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+sudo chmod a+r /etc/apt/keyrings/docker.gpg
+```
+> Add Docker's official GPG key
+```bash
+echo \
+  "deb [arch="$(dpkg --print-architecture)" signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu \
+  "$(. /etc/os-release && echo "$VERSION_CODENAME")" stable" | \
+  sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+sudo apt-get update
+```
+> Add the repository to Apt sources
+2. Instale los paquetes de Docker.
+```bash
+sudo apt-get install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+```
+3. Compruebe que la instalación de Docker Engine se ha realizado correctamente ejecutando la imagen.`hello-world`
+```bash
+sudo docker run hello-world
+```
+Este comando descarga una imagen de prueba y la ejecuta en un contenedor. Cuando el contenedor se ejecuta, imprime un mensaje de confirmación y sale.
+ Fuente [Docker Docs](https://docs.docker.com/engine/install/ubuntu/)
+
+3. Levantar el contenedor de la Base de datos, para esto corremos:
+```bash
+sudo docker run --name container-name-mysql -e MYSQL_ROOT_PASSWORD=TuContraseña -e MYSQL_USER=tuUsuario -e MYSQL_PASSWORD=tuContraseñaDeUsuario -e MYSQL_DATABASE=nombreBD -p 3306:3306 -d mysql
+```
+> El usuario y las contraseñas son para el contenedor, y son independientes de la maquina virtual.
+
+4. Cada vez que enciendas la máquina necesitas lanzar el contenedor con:
+```bash
+sudo docker container start /container-MSAuthDB-mysql
+```
+
+5. Añade una regla de Red para exponer el puerto 3306 en una Red Virtual o a un ip conocida, esto varía según tus necesidades, lo puedes hacer desde Azure Platform.
+
+## Conexión desde DBeaver
+
+1. Creas una nueva conexión, agregas la en server host la ip de la máquina, el nombre de la base de datos, el usuario y su password.
+2. En Driver properties en la sección de Propiedad del usuario, agregamos dos propiedades `setTimeout` defaul 20000 y `allowPublicKeyRetrieval` en true.
+> Fuente [stackoverfloow](https://stackoverflow.com/questions/61749304/connection-between-dbeaver-mysql)
+3. Prueba la conexión, en algunos casos puedes también usar un túnel ssh para acceder al puerto, dependerá de tus necesidades.
+4. Ejecuta el Script que crea las tablas, las relaciones, y carga la información por default.
