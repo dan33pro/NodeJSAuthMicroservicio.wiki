@@ -193,3 +193,105 @@ sudo docker container start /container-MSAuthDB-mysql
 > Fuente [stackoverfloow](https://stackoverflow.com/questions/61749304/connection-between-dbeaver-mysql)
 3. Prueba la conexión, en algunos casos puedes también usar un túnel ssh para acceder al puerto, dependerá de tus necesidades.
 4. Ejecuta el Script que crea las tablas, las relaciones, y carga la información por default.
+
+## API Cliente mysql
+
+1. Para esto vamos a crear un archivo `mysql.js` en `/store` con:
+```js
+const mysql = require('mysql2');
+
+const config = require('../config');
+
+const dbconf = {
+    host: config.mysql.host,
+    user: config.mysql.user,
+    password: config.mysql.password,
+    database: config.mysql.database,
+};
+
+
+// Connect!
+let connection;
+
+function handleCon() {
+    connection = mysql.createConnection(dbconf);
+    connection.connect((err) => {
+        if(err) {
+            console.error('[db err]', err);
+            setTimeout(handleCon, 2000);
+        } else {
+            console.log('DB Connected!');
+        }
+    });
+
+    connection.on('error', err => {
+        console.error('[db err]', err);
+        if (err.code === 'PROTOCOL_CONNECTION_LOST') {
+            handleCon();
+        } else {
+            throw err;
+        }
+    });
+}
+
+handleCon();
+
+function list(table) {
+    return new Promise((resolve, reject) => {
+        connection.query(`SELECT * FROM Usuarios`, (err, data) => {
+            if(err) return reject(err);
+            resolve(err);
+        });
+    })
+}
+
+module.exports = {
+    list,
+};
+```
+> No olvides correr `npm i mysql2`
+
+Donde iremos agregando más métodos para exportar
+2. En nuestro archivo `config.js` lo ajustaremos así:
+```js
+require('dotenv').config();
+
+module.exports = {
+    api: {
+        port: process.env.API_PORT || 3000,
+    },
+    jwt: {
+        secret: process.env.JWT_SECRET || 'notasecret!',
+    },
+    mysql: {
+        host: process.env.MYSQL_HOST || '',
+        user: process.env.MYSQL_USER || '',
+        password: process.env.MYSQL_PASSWORD || '',
+        database: process.env.MYSQL_DB || '',
+        port: process.env.MYSQL_PORT || '',
+    }
+};
+```
+> No olvides correr `npm i dotenv`
+
+3. Actualiza tus variables de entorno en el `.env`
+4. En el directorio `api/components` dentro de `auth` y `user` vamos a cambiar los dos `index.js` por:
+```js
+const ctrl = require('./controller');
+const store = require('../../../store/mysql');
+
+module.exports = ctrl(store);
+```
+5. Dentro de los `controller.js` en los mismos directorios no olvides cambiar:
+```js
+if (!store) {
+    store = require('../../../store/dummy');
+}
+```
+por:
+```js
+if (!store) {
+    store = require('../../../store/mysql');
+}
+```
+6. Realiza los ajustes en tus `controller.js` y agrega los metodos faltantes en `mysql.js` para que cumpla las mismas funciones que `dummy.js`
