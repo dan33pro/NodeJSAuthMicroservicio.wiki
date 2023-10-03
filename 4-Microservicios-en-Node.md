@@ -38,7 +38,6 @@ const bodyParser = require('body-parser');
 
 const config = require('../config');
 const router = require('./network');
-const response = require('../network/response');
 
 const app = express();
 
@@ -65,6 +64,7 @@ router.get('/:table/:pk/:id', get);
 router.post('/:table/:pk/:action', upsert);
 router.put('/:table/:pk/:action', upsert);
 router.delete('/:table/:pk/:id', remove);
+router.get('/:table/:pk/:key/:value', query);
 
 async function list(req, res, next) {
     let tabla = {
@@ -101,8 +101,120 @@ async function remove(req, res, next) {
     response.success(req, res, datos, 200);
 }
 
+async function query(req, res, next) {
+    let tabla = {
+        name: req.params.table,
+        pk: req.params.pk,
+    };
+    let key = req.params.key;
+    let value = req.params.value;
+    let query = {};
+    query[key] = value;
+    const datos = await store.query(tabla, query);
+    response.success(req, res, datos, 200);
+}
+
 module.exports = router;
 ```
 
 # Conectando con nuestro microservicio de datos
 
+Para que él esto de nuestros microservicios puedan consumir del microservico de datos, necesitamos cambiar el store que inyectamos en sus controladores, pero primero vamos a crearlo:
+
+1. En el directorio `store` en la raíz vamos a agregar un archivo `remote-mysql` con:
+```js
+const Remote = require('./remote');
+const config = require('../config');
+
+module.exports = new Remote(config.mysqlService.host, config.mysqlService.port);
+```
+
+Este será el archivo que nos permitirá obtener el store a partir de instancias de un objeto `Remote` que vamos a definir.
+
+2.  Ahora creemos el archivo `remote.js` en la misma ruta, en este archivo definiremos una función constructora, que recibirá el `host` y el `port` de donde deberá hacer las peticiones de persistencia, y tendrá los métodos que le permitirán a los demás microservicios realizar los distintos tipos de solicitudes, estos métodos crean las respectivas peticiones a la ruta de atención del microservicio de datos, el resultado sería:
+
+```js
+const request = require('request');
+
+function createRemoteDB(host, port) {
+    const URL = 'http://'+host+':'+port;
+
+    function list(table) {
+        return req('GET', table.name);
+    }
+
+    function get(table, id) {
+        return req('GET', `${table.name}/${table.pk}/${id}`);
+    }
+
+    function upsert(table, data, action) {
+        if(action == 'insert') return req('POST', `${table.name}/${table.pk}/${action}`, data);
+        if(action == 'update') return req('PUT', `${table.name}/${table.pk}/${action}`, data);
+    }
+
+    function query(table, query) {
+        let key = Object.keys(query)[0];
+        let value = query[key];
+        return req(`GET`, `${table.name}/${table.pk}/${key}/${value}`)
+    }
+
+    function remove(table, id) {
+        return req('DELETE', `${table.name}/${table.pk}/${id}`);
+    }
+
+    function req(method, table, data) {
+        let url = URL + '/' + table;
+        let body = '';
+
+        if(data) {
+            body = JSON.stringify(data);
+        }
+
+        return new Promise((resolve, reject) => {
+            request({
+                method,
+                headers: {
+                    'content-type': 'application/json',
+                },
+                url,
+                body,
+            }, (err, req, body) => {
+                if(err) {
+                    console.error('Error con la base de datos remota', err);
+                    return reject(err.message);
+                }
+
+                const resp = JSON.parse(body);
+                return resolve(resp.body);
+            });
+        })
+    }
+
+    return {
+        list,
+        get,
+        upsert,
+        query,
+        remove,
+    };
+}
+
+module.exports = createRemoteDB;
+```
+
+3. Ya está casi todo preparado, ahora vamos a cambiar el store que inyectamos en el `index.js` de nuestras entidades, antes:
+```js
+const store = require('../../../store/mysql');
+```
+Ahora quedarían:
+```js
+const store = require('../../../store/remote-mysql');
+```
+
+4. También se deberán realizar ajustes en los controladores, ya que ahora nuestro método `query` de nuestro store va a enviar un array con los resultados, por lo que donde se use, podría ser necesario hacer ajustes como:
+```js
+const dataUser = (await store.query(TABLAUSERS, { 
+    correoElectronico: correoElectronico,
+}))[0];
+```
+> Esto si solo necesitamos un registro, como en el caso de busqueda por correo.
