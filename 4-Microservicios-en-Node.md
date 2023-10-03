@@ -218,3 +218,123 @@ const dataUser = (await store.query(TABLAUSERS, {
 }))[0];
 ```
 > Esto si solo necesitamos un registro, como en el caso de busqueda por correo.
+
+# Gestión de Microservicios con PM2
+
+PM2 es un administrador de procesos demonio que lo ayudará a administrar y mantener Su solicitud en línea 24/7
+
+## FUNCIONES
+
+Un conjunto completo de características para el entorno de producción, creado con una Comunidad mundial de desarrolladores y empresas.
+
+* CONFIGURACIÓN DE COMPORTAMIENTO
+* COMPATIBILIDAD CON MAPAS DE ORIGEN
+* INTEGRACIÓN DE CONTENEDORES
+* VER Y RECARGAR
+* ADMINISTRACIÓN DE REGISTROS
+* MONITORIZACIÓN
+* SISTEMA DE MÓDULOS
+* RECARGA MÁXIMA DE MEMORIA
+* MODO DE CLÚSTER
+* RECARGA EN CALIENTE
+* FLUJO DE TRABAJO DE DESARROLLO
+* SCRIPTS DE INICIO
+* FLUJO DE TRABAJO DE IMPLEMENTACIÓN
+* PAAS COMPATIBLE
+* MONITORIZACIÓN DE KEYMETRICS
+* API
+
+## Instalación y uso de PM2
+
+Para su instalación basta con correr `sudo npm install pm2 -g` esto agregará el módulo como dependencia global.
+
+1. Cuando necesitemos ver los logs que se están manejando con pm2, corremos:
+```bash
+pm2 logs
+```
+> Si acabas de instalar el modulo todos los logs pertenecen a pm2
+
+También podemos ver los logs de un solo servicio, para esto necesitamos su id o su nombre, que podemos obtener con `pm2 status`, quedaria así:
+```bash
+pm2 logs 0
+```
+o
+```bash
+pm2 logs api-auth
+```
+
+2. Para los procesos activos de nuestra propiedad corremos:
+```bash
+pm2 status
+```
+
+3. Para crear procesos podemos correr:
+```bash
+pm2 start api/index.js
+```
+
+También podemos agregarles un nombre con:
+```bash
+pm2 start api/index.js --name api-auth
+```
+
+4. Para parar los procesos podemos correr, el siguiente comando tambien con su id o nombre:
+```bash
+pm2 stop 0
+```
+
+> Si se quiere parar varios puedes correr `pm2 stop 0 1`
+
+5. Si se desea reinicar algun servcio basta con correr:
+```bash
+pm2 restart 0
+```
+> Con el `id` del proceso.
+
+6. Si tus procesos se corren todos sobre un `index.js` podrías tener conflictos con los logs, ya que podrían almacenarían en la misma parte, por eso es recomendable asignarle un nombre a tus procesos.
+
+## Archivo de configuración de PM2
+
+Este módulo es opcional, pero es una buena practica para levantar o reiniciar nuestros servicios, para esto vamos a crear un archivo `ecosystem.config.js` en la raíz, con:
+```js
+module.exports = {
+    apps: [
+        {
+            name: "API-AUTH",
+            script: "src/microservices/MSAuth/index.js",
+            instances: 2,
+            autorestart: true,
+            watch: false,
+            max_memory_restart: "2G",
+            env: {
+                NODE_ENV: "development",
+            },
+            env_production: {
+                NODE_ENV: "production",
+            },
+        },
+        {
+            name: "API-MYSQL",
+            script: "src/microservices/MSMySQL/index.js",
+            instances: 2,
+            autorestart: true,
+            watch: false,
+            max_memory_restart: "2G",
+            env: {
+                NODE_ENV: "development",
+            },
+            env_production: {
+                NODE_ENV: "production",
+            },
+        },
+    ],
+};
+```
+
+> Se hizo una reestructuración de los folders
+
+Para iniciar los servicios desde el archivo podemos correr:
+```bash
+pm2 start ecosystem.config.js --env [development|production]```
+```
+> development o production dependiendo de la necesidad.
