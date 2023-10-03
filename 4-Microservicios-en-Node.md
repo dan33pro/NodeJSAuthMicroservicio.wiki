@@ -291,6 +291,16 @@ pm2 restart 0
 ```
 > Con el `id` del proceso.
 
+6. Para eliminar los procesos detenidos, podemos correr por id:
+```bash
+pm2 delete 0
+```
+también podemos correr
+```bash
+pm2 kill
+```
+Para acacbar con pm2
+
 6. Si tus procesos se corren todos sobre un `index.js` podrías tener conflictos con los logs, ya que podrían almacenarían en la misma parte, por eso es recomendable asignarle un nombre a tus procesos.
 
 ## Archivo de configuración de PM2
@@ -302,7 +312,7 @@ module.exports = {
         {
             name: "API-AUTH",
             script: "src/microservices/MSAuth/index.js",
-            instances: 2,
+            instances: 1,
             autorestart: true,
             watch: false,
             max_memory_restart: "2G",
@@ -316,7 +326,7 @@ module.exports = {
         {
             name: "API-MYSQL",
             script: "src/microservices/MSMySQL/index.js",
-            instances: 2,
+            instances: 1,
             autorestart: true,
             watch: false,
             max_memory_restart: "2G",
