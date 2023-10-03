@@ -335,6 +335,6 @@ module.exports = {
 
 Para iniciar los servicios desde el archivo podemos correr:
 ```bash
-pm2 start ecosystem.config.js --env [development|production]```
+pm2 start ecosystem.config.js --env [development|production]
 ```
 > development o production dependiendo de la necesidad.
