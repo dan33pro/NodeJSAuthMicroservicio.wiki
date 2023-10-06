@@ -186,6 +186,45 @@ sudo docker container start /container-MSAuthDB-mysql
 
 5. Añade una regla de Red para exponer el puerto 3306 en una Red Virtual o a un ip conocida, esto varía según tus necesidades, lo puedes hacer desde Azure Platform.
 
+### Imagenes y contenedores Docker
+
+1. Cuando levantemos cada microservico debemos tener en cuenta crear su `Dockerfile` que sera la base para ajustar el contenedor con dependecias, copiara el proyecto al contenedor y iniciara el contenedor, un ejemplo de este archivo sería:
+```Dockerfile
+FROM node:16.20.2
+
+WORKDIR /app
+
+COPY package*.json ./
+RUN npm install
+
+COPY . .
+CMD ["npm", "start"]
+```
+
+En este caso se parte desde una imagen de node para configurar el contenedor.
+
+2. También agregar el `.dockerignore` con la carpeta `node_modules` ya que esta se iniciara cuando se corra `npm install`
+3. Luego construimos la imagen a partir del `Dockerfile` y ya con la imagen podemos levantar el contenedor, más detalle en la siguiente sección.
+
+### Notas de Docker
+
+1. Con `sudo docker ps` listamos los contenedores activos
+2. Con `sudo docker ps -a` listamos los contenedores independientemente de su estado
+3. Con `sudo docker images` listamos las imagenes disponibles en nuestro entorno para la construcción de contenedores
+4. Con `sudo docker rmi id-imagen` borramos una imagen, siempre y cuando no la este usando ningun contenedor
+5. Con `sudo docker rm [id_del_contenedor o nombre_del_contenedor]` borramos un contenedor
+6. Con `sudo docker conatiner [start o stop] /[nombre_del_contenedor]` podemos iniciar o detener los contenedores
+7. Si tenemos imagenes podemos crear contenedores poartiendo de estas imagenes, con la estructura `sudo docker run --name tu-container-name -e ATRIBUTO_1=TuValor -e ATRIBUTO_2=TuOtroValor -p 4300:3300 -d nombre_de_la_imagen_base:flag`
+
+> Los atributos dependeran del tipo de imagen que estes usando en el contenedor, puedes encontrar la lista de atributos disponibles en `docker hub` buscando por el nombre la imagen, y te ayuadaran a configurar tus contenedores, son opcionales.
+> El flag `-p` se usa para asiganar `puertoVisible:puertoInterno` que nos servira para exponer nuestros contenedores
+> El flag `-d` permite mandar la ejecuación del contenedor a segundo plano, `flag` es opcional pero nos permite levantar nuestros contenedores a partir de las distintas versiones de las imagenes, esta información es visible en  `docker hub`.
+
+8. Para bajar imagenes de `docker hub` corremos `sudo docker pull nombreImagen`, documentación detallada en `docker hub`
+9. Para construir imagenes a partir de un `Dockerfile` corremos `sudo docker build -t nombre-para-tu-imagen .`
+> El `.` hace referencia a la ruta del `Dockerfile`
+10. Tambien puedes detener o iniciar contenedores con `sudo docker [stop o start] [id_del_contenedor]`
+
 ## Conexión desde DBeaver
 
 1. Creas una nueva conexión, agregas la en server host la ip de la máquina, el nombre de la base de datos, el usuario y su password.
