@@ -301,7 +301,12 @@ pm2 kill
 ```
 Para acacbar con pm2
 
-6. Si tus procesos se corren todos sobre un `index.js` podrías tener conflictos con los logs, ya que podrían almacenarían en la misma parte, por eso es recomendable asignarle un nombre a tus procesos.
+7. Si quieres que un proceso se reinicie solo en caso de fallo puedes usar:
+```bash
+pm2 start <nombre_del_archivo> --watch
+```
+
+8. Si tus procesos se corren todos sobre un `index.js` podrías tener conflictos con los logs, ya que podrían almacenarían en la misma parte, por eso es recomendable asignarle un nombre a tus procesos.
 
 ## Archivo de configuración de PM2
 
